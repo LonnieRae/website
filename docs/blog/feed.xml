@@ -5,6 +5,13 @@
     <link>https://winnowwallet.com/blog/</link>
     <description>Wallet engineering and field reports by Alex Newman.</description>
     <item>
+      <title>Quantum-Safe Locks in Winnow</title>
+      <link>https://winnowwallet.com/blog/quantum-safe-locks/</link>
+      <guid>https://winnowwallet.com/blog/quantum-safe-locks/</guid>
+      <description>Clean-room PQSB-SegWit in Lean 4 on an iPhone: a confirmed Level 80 spend and CPFP bump on Signet, and our first live Level 80 lock on Bitcoin mainnet.</description>
+      <pubDate>Sun, 06 Dec 2026 23:00:00 +0000</pubDate>
+    </item>
+    <item>
       <title>Bitcoin Beyond Conspiracy Theories</title>
       <link>https://winnowwallet.com/blog/bitcoin-beyond-conspiracy-theories/</link>
       <guid>https://winnowwallet.com/blog/bitcoin-beyond-conspiracy-theories/</guid>
