@@ -409,7 +409,7 @@ def homepage(journeys, cases, media=None):
 <p class="availability"><a href="{LEAN}">Open source</a> <span>·</span> MIT <span>·</span> <a href="https://testflight.apple.com/join/83djpNE7">TestFlight</a> <span>·</span> iPhone, iPad and Apple silicon Mac</p>
 <fieldset class="mode-picker"><legend>Choose who signs</legend><div class="mode-options">{"".join(choices)}</div></fieldset>
 <div class="policies" aria-live="polite">{"".join(policies)}</div></div>
-<div class="product-stage"><div class="stage-heading"><span>THE ACTUAL APP</span><span class="stage-dot" aria-hidden="true"></span><span>RECORDED {"BY CI " if media["run"] else ""}ON {media["network"]}</span></div>
+<div class="product-stage"><div class="stage-heading"><span>THE ACTUAL APP</span><span class="stage-dot" aria-hidden="true"></span><span>RECORDED {"BY CI " if media["run"] else ""}ON {escape(media["network"])}</span></div>
 <div class="wallet-screens">{"".join(screens)}</div>
 <a class="stage-link" href="/recording" data-watch><span class="play-icon" aria-hidden="true">▶</span> See the full journey <span aria-hidden="true">↗</span></a></div>
 </section>
@@ -446,7 +446,7 @@ def ci_details(evidence):
                     for test in evidence["tests"])
     source = escape(evidence["source_sha"])
     branch = f' on <code>{escape(evidence["branch"])}</code>' if evidence.get("branch") else ""
-    kept = (f' The untouched simulator recording was {original["width"]} × {original["height"]}, '
+    kept = (f' The untouched simulator recording was {escape(str(original["width"]))} × {escape(str(original["height"]))}, '
             f'{original["duration_seconds"]:.3f} seconds, {original["bytes"]:,} bytes.' if isinstance(original, dict) else "")
     return f'''<p>This recording and its {len(evidence["screenshots"])} checkpoint screenshots come from {run} of the wallet’s UI journeys{simulator}, paying on a private {escape(str(evidence.get("network") or "regtest"))} node.</p>
 <p>Source: <a href="{escape(commit_url(evidence))}"><code>{source}</code></a>{branch}. Every test passed, {evidence["test_seconds"]:.3f} seconds in all:</p>
@@ -501,6 +501,12 @@ def main():
         media = ci_media(manifest, check_inventory(args.root, journeys))
         pages = {"index.html": homepage(journeys, cases, media),
                  "recording.html": recording_page(args.root, dict(manifest, poster=media["poster"]))}
+    if (args.root / "site/src/index.html").exists():
+        import runpy
+        # Keep the CI-backed journey gallery and its media refresh pipeline.
+        pages["journeys.html"] = pages.pop("index.html")
+        launch = runpy.run_path(str(args.root / "scripts/build-launch.py"))
+        pages.update(launch["render"](args.root, manifest))
     for name, rendered in pages.items():
         output = args.root / "docs" / name
         if args.check:
