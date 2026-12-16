@@ -52,7 +52,9 @@ def native_screens(root, manifest=None):
         shots = {shot['name']: shot for shot in manifest['screenshots']}
         for key, source in sources.items():
             selection = source['ciCapture']
-            names = {style: selection['name'] + '-' + style for style in ('dark', 'light')}
+            base = selection['name']
+            # Current CI uses the plain stem for light. Older pairs used -light.
+            names = {'dark': base + '-dark', 'light': base + '-light' if base + '-light' in shots else base}
             pair = {style: shots.get(name) for style, name in names.items()}
             if any(shot is None or shot.get('test') != selection['test']
                    or (shot['width'], shot['height']) != (1206, 2622) for shot in pair.values()):
@@ -118,27 +120,20 @@ def local_review_links(html):
                 .replace('https://compare.winnowwallet.com/', 'http://127.0.0.1:8923/'))
 
 
-def launch_recording(manifest=None):
-    """Use verified build media when present; otherwise play the published recording."""
-    if manifest is not None:
-        names = [shot['name'] for shot in manifest['screenshots']]
-        poster = next((name for name in ('07-home-after-send', '07-home-after-send-dark') if name in names), names[0])
-        video = 'videos/wallet-journey.mp4'
-        poster = f'screenshots/{poster}.png'
-        source = 'recording.html'
-        note = 'Private ' + str(manifest.get('network') or 'regtest') + ' · recorded by CI'
-    else:
-        video = 'https://winnowwallet.com/videos/wallet-journey.mp4'
-        poster = 'https://winnowwallet.com/screenshots/07-home-after-send.png'
-        source = 'https://winnowwallet.com/recording'
-        note = 'Published by Winnow · recorded in the app'
-    return f'''<dialog class="recording-dialog" id="journey-dialog" aria-labelledby="video-title" aria-describedby="video-description">
+def launch_recording(media):
+    """Use the same local recording, poster and provenance as the gallery."""
+    poster = 'screenshots/' + media['poster'] + '.png'
+    note = media['dialog_note']
+    return f'''<dialog class="recording-dialog" id="journey-dialog" aria-labelledby="video-title" aria-describedby="video-description video-provenance">
 <form method="dialog" class="recording-close"><button autofocus aria-label="Close recording"><span aria-hidden="true">×</span></button></form>
-<div class="recording-layout"><div class="recording-copy"><p class="recording-kicker">WATCH IT WORK</p><h2 id="video-title">The wallet, <br>in action.</h2><p id="video-description">See real wallet journeys, recorded in the app.</p><p class="recording-source">{escape(note)}<br><a href="{source}">Recording &amp; source <span aria-hidden="true">↗</span></a></p></div>
-<video controls playsinline preload="none" poster="{poster}" aria-label="Winnow wallet journey recording"><source src="{video}" type="video/mp4"><a href="{source}">Watch the wallet recording</a>.</video></div></dialog>'''
+<div class="recording-layout"><div class="recording-copy"><p class="recording-kicker">WATCH IT WORK</p><h2 id="video-title">The wallet, <br>in action.</h2><p id="video-description">See real wallet journeys, recorded in the app.</p><p class="recording-source" id="video-provenance">{escape(note)}<br><a href="recording.html">Recording &amp; source <span aria-hidden="true">↗</span></a></p></div>
+<video controls playsinline preload="none" poster="{poster}" aria-label="{escape(media['video_label'])}"><source src="videos/wallet-journey.mp4" type="video/mp4"><a href="recording.html">Watch the wallet recording</a>.</video></div></dialog>'''
 
 
-def render(root, manifest=None):
+def render(root, manifest=None, media=None):
+    if media is None:
+        builder = runpy.run_path(str(root / 'scripts/build-site'))
+        media = builder['ci_media'](manifest, {}) if manifest else builder['reference_media']()
     src = root / 'site/src'
     pages = {}
     screens = native_screens(root, manifest)
@@ -153,8 +148,8 @@ def render(root, manifest=None):
     for relative, text, post in inputs:
         text = text.replace('<!--CHECKED-SECTION-->', evidence)
         text = text.replace('<!--BLOG-POSTS-->', blog['listing'](posts))
-        text = text.replace('<!--RECORDING-DIALOG-->', launch_recording(manifest))
-        text = text.replace('<!--RECORDING-URL-->', 'recording.html' if manifest else 'https://winnowwallet.com/recording')
+        text = text.replace('<!--RECORDING-DIALOG-->', launch_recording(media))
+        text = text.replace('<!--RECORDING-URL-->', 'recording.html')
         text = site_icons(text)
         for name, source in INCLUDES.items():
             included = screens if name == 'native-screens' else (src / source).read_text()
@@ -171,8 +166,12 @@ def render(root, manifest=None):
         # distinct names; absolute links to the maintained guides are unchanged.
         for old, new in RENAMES.items():
             text = text.replace('href="' + old, 'href="' + new)
-        if len(relative.parts) > 1:
-            prefix = '../' * (len(relative.parts) - 1)
+        # Root 404 assets and navigation, keeping fragments on the missing URL.
+        missing = relative == Path('404.html')
+        if missing:
+            text = text.replace('href="#main">Back to top', 'href="#top">Back to top')
+        if missing or len(relative.parts) > 1:
+            prefix = '/' if missing else '../' * (len(relative.parts) - 1)
             text = re.sub(r'\b(href|src)="(?!https?:|data:|mailto:|#|/)([^"]+)"', lambda m: m[1]+'="'+prefix+m[2]+'"', text)
             text = text.replace("url('assets/", "url('"+prefix+"assets/").replace('url(assets/', 'url('+prefix+'assets/')
         assert 'INCLUDE:' not in text, relative
@@ -214,7 +213,10 @@ def shared_shell(root, html, name):
                   else ('<body' + re.sub(r'class="', 'class="subpage ', m[1], count=1) + '>'
                         if 'class="' in m[1] else '<body class="subpage"' + m[1] + '>'), html, count=1)
     fonts = "@font-face{font-family:Degular;src:url('" + prefix + "assets/fonts/Degular-Regular.woff2');font-weight:400;font-display:swap}"
-    return html.replace('</head>', '<style data-shared-shell>' + fonts + (src / 'site-shell.css').read_text() + '</style></head>')
+    styles = (src / 'site-shell.css').read_text()
+    if re.search(r'href="(?:/|\./|\.\./)*site\.css"', html):
+        styles += (src / 'guide-shell.css').read_text().replace("url('assets/", "url('" + prefix + "assets/")
+    return html.replace('</head>', '<style data-shared-shell>' + fonts + styles + '</style></head>')
 
 def build(root, check=False):
     for name, text in render(root).items():

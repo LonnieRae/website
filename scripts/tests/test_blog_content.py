@@ -21,6 +21,22 @@ class BlogPublishingTests(unittest.TestCase):
         (self.root / 'docs/assets').symlink_to(ROOT / 'docs/assets', target_is_directory=True)
         (self.root / 'docs/sitemap.xml').write_text('''<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://winnowwallet.com/</loc></url><url><loc>https://winnowwallet.com/blog/removed/</loc></url></urlset>''')
 
+    def test_clean_sitemap_and_published_article_images(self):
+        pages = launch['render'](ROOT)
+        urls = [e.text for e in ET.fromstring(pages['sitemap.xml']).findall('.//{*}loc')]
+        self.assertIn('https://winnowwallet.com/journeys', urls)
+        self.assertFalse([url for url in urls if url.endswith('.html')])
+        for slug in ('bitcoin-beyond-conspiracy-theories', 'dead-chain-peers',
+                     'not-in-china-or-france', 'quantum-safe-locks',
+                     'tailscale-workaround-tor-i2p', 'why-lightning-is-leaving-winnow'):
+            path = {'dead-chain-peers': 'dead-chain-peers/census.png',
+                    'quantum-safe-locks': 'share-card.png'}.get(slug, slug + '/share-card.png')
+            html = pages[f'blog/{slug}/index.html']
+            image = f'https://winnowwallet.com/images/blog/{path}'
+            self.assertIn(f'property="og:image" content="{image}"', html)
+            self.assertIn(f'name="twitter:image" content="{image}"', html)
+            self.assertTrue((ROOT / 'docs/images/blog' / path).is_file())
+
     def article(self, slug='new-post', date='2026-12-10T12:00:00Z'):
         path = self.root / 'docs/blog' / slug / 'index.html'
         path.parent.mkdir(parents=True, exist_ok=True)

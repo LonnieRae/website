@@ -41,7 +41,27 @@ body:not(.subpage) .global-header{position:absolute;inset:0 0 auto}
 @media(max-width:360px){.global-footer{padding-inline:20px;margin-inline:4vw}.footer-col{font-size:16px;column-gap:14px}}
 @media(max-width:400px){.global-header{gap:12px;font-size:16px}.global-header .brand img{width:105px;height:auto}.global-header .nav-main{gap:14px}}
 @media(min-width:761px) and (max-width:1050px){.global-header{gap:20px;padding-inline:4vw;font-size:16px}.global-header .nav-main{gap:18px}.global-header .brand img{width:120px;height:30px}.global-header .download-link{padding:11px 16px}}
+/* Maintained guides inherit the system theme from site.css. */
+@media (prefers-color-scheme: dark) {
+  .global-header { color: var(--ink) }
+  .global-header .brand img, .global-footer .footer-brand img {
+    content: url('assets/logo/winnow-lockup-orange-paper.svg')
+  }
+  .global-header .download-link, .global-footer .footer-bottom { border-color: var(--rule-2) }
+  .site-menu .menu-panel, .global-footer {
+    background: var(--card);
+    border-color: var(--rule-2);
+    color: var(--ink)
+  }
+  .menu-panel a:hover, .menu-panel a:focus-visible, .menu-panel a[aria-current=page] {
+    background: var(--paper-2);
+    color: var(--seed)
+  }
+  .menu-panel a:after, .global-footer .footer-label, .global-footer .footer-bottom { color: var(--ink-2) }
+  .global-footer a:hover { color: var(--seed) }
+  .global-header :focus-visible, .global-footer :focus-visible { outline-color: var(--seed) }
+}
 </style></head><body class="subpage"><a class="skip-link" href="#main">Skip to content</a>
-<header class="global-header"><a class="brand" href="index.html" aria-label="Winnow home"><img src="assets/logo/winnow-lockup-orange-ink.svg" width="140" height="35" alt="Winnow"></a><nav class="nav-main" aria-label="Main"><a class="nav-desktop" href="index.html#checked">Evidence</a><details class="site-menu"><summary>Learn</summary><div class="menu-panel"><a href="https://census.winnowwallet.com/">Census</a><a href="https://census.winnowwallet.com/health/">Network health</a><a href="https://compare.winnowwallet.com/">Compare</a><a href="blog/index.html">Blog</a><a href="research/index.html">Research</a><a href="wallet-architecture.html">Architecture</a><a href="index.html#checked">Evidence</a></div></details><a class="nav-github" href="https://github.com/winnowwallet/winnow-lean">GitHub ↗</a></nav><a class="download-link" href="https://apps.apple.com/app/id6801502501">Get Winnow ↗</a></header>
+<header class="global-header"><a class="brand" href="index.html" aria-label="Winnow home"><img src="assets/logo/winnow-lockup-orange-ink.svg" width="140" height="35" alt="Winnow"></a><nav class="nav-main" aria-label="Main"><a class="nav-desktop" href="index.html#checked">Evidence</a><details class="site-menu"><summary>Learn</summary><div class="menu-panel"><a href="https://census.winnowwallet.com/">Census</a><a href="https://census.winnowwallet.com/health/">Network health</a><a href="https://compare.winnowwallet.com/">Compare</a><a href="blog/index.html">Blog</a><a href="research/index.html">Research</a><a href="wallet-architecture.html">Architecture</a><a href="index.html#checked">Evidence</a></div></details><a class="nav-github" href="https://github.com/winnowwallet/winnow-lean">GitHub ↗</a></nav><a class="download-link" href="https://apps.apple.com/app/id6801502501">Get Winnow ↗</a><script src="site-menu.js" defer></script></header>
 
 <main id="main"><p class="page-kicker">Historical material</p><h1>Archive</h1><p class="lede">Earlier runs and presentation notes, kept with their original context.</p><p>For current behavior, see <a href="/recording">the recorded wallet journey</a> and <a href="/architecture">How it works</a>.</p><h2><a href="/evidence">Public signet run · 17 August 2026</a></h2><p>The retired whole-app scenario, including its incomplete results and publication limits.</p><h2><a href="/present">Earlier presentation notes</a></h2><p>A historical walkthrough of the site and personal experiments. Its comparisons and timings are not current product guarantees.</p></main><footer class="global-footer" id="site-footer"><div class="footer-top"><div class="footer-brand"><a href="index.html"><img src="assets/logo/winnow-lockup-orange-ink.svg" width="140" height="35" alt="Winnow"></a><p>Bitcoin on your iPhone.<br>A plan for what comes next.</p></div><div class="footer-col"><span class="footer-label">The wallet</span><a href="wallet-architecture.html">How it works</a><a href="protection.html">Multisig + recovery</a><a href="privacy-guide.html">Privacy</a><a href="https://apps.apple.com/app/id6801502501">Download ↗</a></div><div class="footer-col"><span class="footer-label">The engineering</span><a href="wallet-architecture.html">Architecture</a><a href="index.html#checked">Evidence</a><a href="whats-next.html">Roadmap</a><a href="https://census.winnowwallet.com/">Census ↗</a><a href="https://census.winnowwallet.com/health/">Network health ↗</a><a href="https://compare.winnowwallet.com/">Compare ↗</a><a href="lean-native.html">LeanNative</a></div><div class="footer-col"><span class="footer-label">In the open</span><a href="https://github.com/winnowwallet/winnow-lean">GitHub ↗</a><a href="research/index.html">Research</a><a href="source.html">Source + documentation</a><a href="guides.html">Guides</a><a href="updates.html">Release notes</a><a href="blog/index.html">Blog</a><a href="https://github.com/winnowwallet/winnow-lean/issues">Report an issue ↗</a></div></div><div class="footer-bottom"><a href="#main">Back to top ↑</a></div></footer></body></html>

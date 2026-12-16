@@ -1,10 +1,5 @@
 (() => {
-  const menu=document.querySelector('.site-menu');
   document.addEventListener('click',e=>{if(e.target.closest('a.skip')){const main=document.getElementById('main');main.tabIndex=-1;main.focus({preventScroll:true});}});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu?.open){menu.open=false;menu.querySelector('summary').focus();}});
-  document.addEventListener('click',e=>{if(menu?.open&&!menu.contains(e.target))menu.open=false;});
-  const here=location.pathname.includes('/blog/')?'blog/index.html':location.pathname.split('/').pop()||'index.html';
-  document.querySelectorAll('.menu-panel a').forEach(a=>{if(a.getAttribute('href').replace(/^(\.\.\/)+/,'')===here)a.setAttribute('aria-current','page');});
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in-view');observer.unobserve(e.target);}}),{threshold:.12});
   document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));

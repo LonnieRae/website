@@ -69,12 +69,12 @@ TEST_HEADINGS = {
 # The hero's three modes with CI media: the first of each mode's screenshots the manifest has. Without one,
 # that mode keeps its committed reference screenshot and words.
 CI_MODES = {
-    "everyday": (["07-home-after-send", "04-home-funded"], {}),
-    "both": (["22-ledger-confirmed", "21-ledger-signed"], {
+    "everyday": (["05-home-after-send", "02-home-funded", "07-home-after-send", "04-home-funded"], {}),
+    "both": (["34-ledger-confirmed", "33-ledger-signed", "22-ledger-confirmed", "21-ledger-signed"], {
         "caption": "Your phone and a Ledger", "heading": "Two keys. Both sign.",
         "description": "Your phone and a Ledger both approve each payment.",
         "technical": "2-of-2 · 2 signatures"}),
-    "shared": (["13-multisig-sent", "11-multisig-funded"], {}),
+    "shared": (["21-multisig-funded", "13-multisig-sent", "11-multisig-funded"], {}),
 }
 
 
@@ -297,7 +297,7 @@ def ci_media(manifest, captions):
             mode.update(words_for_ci, shot=shot, width=sizes[shot][0], height=sizes[shot][1])
         modes.append(mode)
     network = str(manifest.get("network") or "regtest")
-    return {"modes": modes, "acts": ci_acts(manifest, captions), "poster": modes[0]["shot"],
+    return {"modes": modes, "acts": ci_acts(manifest, captions), "poster": modes[0]["shot"] if modes[0]["shot"] in sizes else next(iter(sizes)),
             "network": network.upper(),
             "path_label": "Three of the recorded journeys: an ordinary send, a 2-of-2 payment with a Ledger, "
                           "and a 2-of-3 payment with its recovery path",
@@ -371,7 +371,7 @@ def lean_section():
 </section>'''
 
 
-def homepage(journeys, cases, media=None):
+def homepage(journeys, cases, media=None, canonical="https://winnowwallet.com/"):
     media = media or reference_media()
     title = "Winnow — Bitcoin, on your terms"
     intro = "A Bitcoin wallet for iPhone and iPad. Pay from your phone, add a Ledger as a second key, or share a wallet with a way back after a delay."
@@ -392,7 +392,7 @@ def homepage(journeys, cases, media=None):
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)}</title><meta name="description" content="{escape(intro)}">
-<link rel="canonical" href="https://winnowwallet.com/">
+<link rel="canonical" href="{escape(canonical)}">
 <meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{escape(intro)}">
 <meta property="og:type" content="website"><meta property="og:image" content="https://winnowwallet.com/og.png">
 <link rel="stylesheet" href="home.css"><script src="home.js" defer></script>
@@ -472,7 +472,8 @@ def recording_page(root, evidence_v2=None):
 <p><a href="/journey-provenance.json">Media checksums and original recording details</a>. The run’s app artifact contains the original recording, log, and result bundle. Those assertions establish success; the video illustrates the flow.</p>
 <p>A website-only build can reuse this recording. Its source and run above remain the ones that produced the media. Other guide illustrations retain their <a href="{SOURCE}docs/screenshots/README.md">historical provenance</a>.</p>'''
     else:
-        details = f'''<p>This is the reviewed repository reference recording, retained when a build has no fresh or cached journey media. It does not claim a new integration run.</p>
+        label = reference_media()["video_label"]
+        details = f'''<p>This is the reviewed repository reference recording from the earlier Swift app on private signet, retained when a build has no fresh or cached journey media. It does not claim a new integration run.</p>
 <p>Read its <a href="{SOURCE}docs/videos/README.md">recording provenance</a> and <a href="{SOURCE}docs/screenshots/README.md">screenshot provenance</a> for the tested source, date, and result.</p>'''
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -495,20 +496,18 @@ def main():
     args = parser.parse_args()
     manifest = load_manifest(args.root)
     journeys, cases = load_journeys(args.root, manifest)
-    if manifest is None:
-        media = reference_media()
-        pages = {"index.html": homepage(journeys, cases, media), "recording.html": recording_page(args.root)}
-    else:
-        media = ci_media(manifest, check_inventory(args.root, journeys))
-        pages = {"index.html": homepage(journeys, cases, media),
-                 "recording.html": recording_page(args.root, dict(manifest, poster=media["poster"]))}
-    if (args.root / "site/src/index.html").exists():
+    launch_site = (args.root / "site/src/index.html").exists()
+    gallery = "journeys.html" if launch_site else "index.html"
+    canonical = "https://winnowwallet.com/journeys" if launch_site else "https://winnowwallet.com/"
+    media = ci_media(manifest, check_inventory(args.root, journeys)) if manifest else reference_media()
+    evidence = dict(manifest, poster=media["poster"]) if manifest else None
+    pages = {gallery: homepage(journeys, cases, media, canonical),
+             "recording.html": recording_page(args.root, evidence)}
+    if launch_site:
         import runpy
-        # Keep the CI-backed journey gallery and its media refresh pipeline.
-        pages["journeys.html"] = pages.pop("index.html")
         launch = runpy.run_path(str(args.root / "scripts/build-launch.py"))
         pages = {name: launch["shared_shell"](args.root, html, name) for name, html in pages.items()}
-        pages.update(launch["render"](args.root, manifest))
+        pages.update(launch["render"](args.root, manifest, media))
         # Maintained guide content stays in place; every page uses the shared shell.
         for path in (args.root / "docs").rglob("*.html"):
             name = str(path.relative_to(args.root / "docs"))

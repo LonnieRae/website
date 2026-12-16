@@ -157,6 +157,10 @@ def sitemap(root, posts):
         location = entry.findtext(tag('loc'), '')
         if location.startswith(BLOG) and location != BLOG:
             tree.remove(entry)
+        elif location.startswith(ORIGIN + '/') and location.endswith('.html'):
+            # The host redirects static files to clean public routes.
+            suffix = 'index.html' if location.endswith('/index.html') else '.html'
+            entry.find(tag('loc')).text = location[:-len(suffix)]
     for post in posts:
         entry = ET.SubElement(tree, tag('url'))
         ET.SubElement(entry, tag('loc')).text = post['url']

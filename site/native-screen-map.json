@@ -6,8 +6,8 @@
       "light": "assets/native/home-light.webp?v=b1d020f275b2183c"
     },
     "ciCapture": {
-      "name": "04-home-funded",
-      "test": "testCreateReceiveSendConfirm",
+      "name": "02-home-funded",
+      "test": "testWalletPaymentsAndPrivacy",
       "title": "Home"
     }
   },
@@ -18,8 +18,8 @@
       "light": "assets/native/review-light.webp?v=518c74a0b9c5a958"
     },
     "ciCapture": {
-      "name": "05-send-review",
-      "test": "testCreateReceiveSendConfirm",
+      "name": "03-send-review",
+      "test": "testWalletPaymentsAndPrivacy",
       "title": "Review payment"
     }
   },
@@ -30,8 +30,8 @@
       "light": "assets/native/network-light.webp?v=3f1e7dba2b4183a9"
     },
     "ciCapture": {
-      "name": "30-settings-census",
-      "test": "testShippedCensus",
+      "name": "11-settings-census",
+      "test": "testWalletPaymentsAndPrivacy",
       "title": "Peers and routing"
     }
   },
@@ -42,8 +42,8 @@
       "light": "assets/native/backup-light.webp?v=ba7d8181ab86af73"
     },
     "ciCapture": {
-      "name": "33-icloud-sheet",
-      "test": "testShippedCensus",
+      "name": "13-icloud-sheet",
+      "test": "testWalletPaymentsAndPrivacy",
       "title": "iCloud backup"
     }
   },
@@ -54,8 +54,8 @@
       "light": "assets/native/hardware-light.webp?v=b3542088ca472d83"
     },
     "ciCapture": {
-      "name": "25-ledger-nearby",
-      "test": "testLedgerCardTwoOfTwo",
+      "name": "30-ledger-nearby",
+      "test": "testLedgerOnboardingSpendAndFirmware",
       "title": "Ledger Nano X nearby"
     }
   },
@@ -66,8 +66,8 @@
       "light": "assets/native/people-light.webp?v=0d4e184b2a58681d"
     },
     "ciCapture": {
-      "name": "12-multisig-one-signature",
-      "test": "testMultisigTwoOfThreeWithRecovery",
+      "name": "22-multisig-collect",
+      "test": "testMultisigAccountsAndRecovery",
       "title": "Collect signatures"
     }
   },
@@ -78,8 +78,8 @@
       "light": "assets/native/recovery-light.webp?v=6b56216811dab9b8"
     },
     "ciCapture": {
-      "name": "14-multisig-recovered",
-      "test": "testMultisigTwoOfThreeWithRecovery",
+      "name": "23-multisig-recovered",
+      "test": "testMultisigAccountsAndRecovery",
       "title": "Payment using the recovery path"
     }
   },

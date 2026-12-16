@@ -23,6 +23,30 @@ class LaunchMediaTests(unittest.TestCase):
                                      width=1206, height=2622, sha256='b' * 64)
                                 for s in MAPPING.values() for style in ('dark', 'light')]}
 
+    def test_published_lean_run_selects_seven_pairs(self):
+        # Independent of the site map. Names and test groups from winnow-lean
+        # run 48996903891, commit a722c5690ca2a0bacbf80c8c18b01df2a461660e.
+        groups = {
+            'testWalletPaymentsAndPrivacy': {
+                'home': '02-home-funded', 'review': '03-send-review',
+                'network': '11-settings-census', 'backup': '13-icloud-sheet'},
+            'testMultisigAccountsAndRecovery': {
+                'people': '22-multisig-collect', 'recovery': '23-multisig-recovered'},
+            'testLedgerOnboardingSpendAndFirmware': {'hardware': '30-ledger-nearby'},
+        }
+        manifest = self.manifest()
+        manifest['screenshots'] = [
+            dict(name=name + suffix, test=test, width=1206, height=2622, sha256=digest * 64)
+            for test, group in groups.items() for name in group.values()
+            for suffix, digest in [('', 'a'), ('-dark', 'b')]]
+        rendered = sources(launch['native_screens'](ROOT, manifest))
+        for group in groups.values():
+            for key, name in group.items():
+                self.assertEqual(rendered[key]['nativeCapture'], {
+                    'light': f'screenshots/{name}.png?v=' + 'a' * 16,
+                    'dark': f'screenshots/{name}-dark.png?v=' + 'b' * 16})
+        self.assertEqual(rendered['trustee']['nativeCapture'], MAPPING['trustee']['nativeCapture'])
+
     def test_eight_sections_use_their_distinct_named_capture(self):
         rendered = sources(launch['native_screens'](ROOT, self.manifest()))
         self.assertEqual(len(rendered), 8)
@@ -127,16 +151,38 @@ class SharedShellTests(unittest.TestCase):
         self.assertIn('rel="canonical" href="https://winnowwallet.com/research/"', html)
         self.assertEqual(html, launch['shared_shell'](ROOT, html, 'research/index.html'))
 
-    def test_recording_keeps_published_and_verified_local_media_distinct(self):
-        published = launch['launch_recording']()
-        self.assertIn('src="https://winnowwallet.com/videos/wallet-journey.mp4"', published)
-        self.assertIn('href="https://winnowwallet.com/recording"', published)
-        manifest = {'network': 'regtest', 'screenshots': [{'name': 'recorded-poster'}]}
-        local = launch['launch_recording'](manifest)
-        self.assertIn('src="videos/wallet-journey.mp4"', local)
-        self.assertIn('poster="screenshots/recorded-poster.png"', local)
-        self.assertIn('href="recording.html"', local)
-        self.assertNotIn('https://winnowwallet.com/videos/', local)
+    def test_recording_poster_and_labels_follow_the_actual_media(self):
+        builder = runpy.run_path(str(ROOT / 'scripts/build-site'))
+        bundled = launch['launch_recording'](builder['reference_media']())
+        self.assertIn('poster="screenshots/56-home-beginner.png"', bundled)
+        self.assertIn('Private signet · earlier Swift app', bundled)
+        manifest = {'network': 'regtest', 'screenshots': [
+            dict(name=name, width=1206, height=2622) for name in ('01-receive', '05-home-after-send')]}
+        current = launch['launch_recording'](builder['ci_media'](manifest, {}))
+        self.assertIn('poster="screenshots/05-home-after-send.png"', current)
+        self.assertIn('Private regtest · recorded by CI', current)
+        self.assertNotIn('Swift', current)
+        for dialog in (bundled, current):
+            self.assertIn('src="videos/wallet-journey.mp4"', dialog)
+            self.assertIn('href="recording.html"', dialog)
+
+    def test_error_page_keeps_fragments_local_at_any_depth(self):
+        page = launch['render'](ROOT)['404.html']
+        self.assertNotIn('<base ', page)
+        self.assertIn('href="#main">Skip to content', page)
+        self.assertIn('href="#top">Back to top', page)
+        self.assertIn('id="top"', page)
+        self.assertIn('src="/site-menu.js"', page)
+        self.assertIn('href="/blog/index.html"', page)
+
+    def test_shared_navigation_script_on_all_shells(self):
+        pages = launch['render'](ROOT)
+        pages['vaults.html'] = launch['shared_shell'](ROOT, (ROOT / 'docs/vaults.html').read_text(), 'vaults.html')
+        for name, html in pages.items():
+            if 'class="site-menu"' in html:
+                self.assertEqual(html.count('site-menu.js" defer'), 1, name)
+        self.assertIn('winnow-lockup-orange-paper.svg', pages['vaults.html'])
+        self.assertIn('prefers-color-scheme: dark', pages['vaults.html'])
 
     def test_preserves_guide_content_and_refreshes_without_duplicate_styles(self):
         guide = '<html><head></head><body class="embedded"><header>Old navigation</header><main id="main"><h1>Guide</h1><p>Original content and <code>code</code>.</p></main><footer>Old footer</footer></body></html>'

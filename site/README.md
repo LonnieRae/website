@@ -53,8 +53,12 @@ captures from app PR #151. Its capture source tree matches the squash-merged tre
 `site/native-screen-provenance.json` records the run, artifact, source and merge
 commits, plus the original PNG and bundled WebP hashes. These test captures are
 not live-wallet transaction evidence. The production importer still accepts only
-successful official main runs; this reviewed bundle does not relax that gate. A slot uses CI only when both `-light` and `-dark` variants are valid
-in the same run. Older single-appearance media keeps the local pair. Capture
+successful official main runs; this reviewed bundle does not relax that gate. A slot requires both appearances from the same test in one run.
+CI pairs the plain light name (e.g. `02-home-funded`) with `02-home-funded-dark`.
+Explicit `-light` names are also supported. The shared receive address (`trustee`)
+keeps its reviewed pair until a run includes both appearances of that screen.
+The dialog and gallery share the local video, poster and provenance. Without
+CI media, both identify the bundled recording as the earlier Swift app. Older single-appearance media keeps the local pair. Capture
 hashes version image URLs; the website never recolors an app screenshot.
 Check screen selection, framing and app-release alignment before publishing;
 a successful test does not establish marketing-image quality.
