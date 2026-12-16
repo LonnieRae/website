@@ -3,12 +3,9 @@
 from pathlib import Path
 from html import escape
 import argparse
-import copy
-import hashlib
 import json
 import re
 import runpy
-import sys
 
 PUBLIC = ('index', 'guides', 'updates', 'technical', 'architecture', 'vaults',
           'roadmap', 'privacy', 'lean-native', 'source', 'evidence', '404')
@@ -34,58 +31,40 @@ INCLUDES = {'phone': 'components/phone.fragment.html',
             'checked': 'checked.css', 'reading': 'reading.css',
             'architecture-skin': 'architecture-skin.css', 'recording-css': 'recording.css'}
 
-def native_screens(root, manifest=None):
-    """Use the already verified journey media at build time; retain each missing fallback.
+def native_screens(root, manifest):
+    """The homepage's screens, from the journey media build-site already checked against its manifest.
 
-    build-site validates every file against journey-provenance.json before calling
-    this function. No browser fetch, new downloader, workflow or app dependency.
-    Require a complete light/dark pair from the same run for each slot. Legacy
-    single-appearance or incomplete media retains that slot's reviewed local pair.
+    A screen without a dark capture shows its light one in both themes. A screen the run
+    does not have stops the build: there is no other image to show.
     """
-    sources = json.loads((root / 'site/native-screen-map.json').read_text())
-    sources = copy.deepcopy(sources)
-    if manifest is not None:
-        if (manifest.get('version') != 2 or manifest.get('result') != 'passed'
-                or manifest.get('branch') != 'main'
-                or not re.fullmatch(r'https://github.com/winnowwallet/winnow-lean/actions/runs/\d+(/attempts/\d+)?', manifest.get('run_url', ''))):
-            raise ValueError('launch images require verified official main journey media')
-        shots = {shot['name']: shot for shot in manifest['screenshots']}
-        for key, source in sources.items():
-            selection = source['ciCapture']
-            base = selection['name']
-            # Current CI uses the plain stem for light. Older pairs used -light.
-            names = {'dark': base + '-dark', 'light': base + '-light' if base + '-light' in shots else base}
-            pair = {style: shots.get(name) for style, name in names.items()}
-            if any(shot is None or shot.get('test') != selection['test']
-                   or (shot['width'], shot['height']) != (1206, 2622) for shot in pair.values()):
-                print(f'launch images: {key}: no matching appearance pair; retaining local images', file=sys.stderr)
-                continue
-            source['nativeCapture'] = {
-                style: f"screenshots/{names[style]}.png?v={shot['sha256'][:16]}"
-                for style, shot in pair.items()}
-            source['title'] = selection['title']
-            print(f"launch images: {key}: {selection['name']} ({manifest['source_sha'][:12]})", file=sys.stderr)
-    for source in sources.values():
-        source.pop('ciCapture')
-    revision = ('ci-' + manifest['source_sha'] if manifest else
-                'bundled-' + hashlib.sha256(json.dumps(sources, sort_keys=True).encode()).hexdigest()[:16])
+    if (manifest.get('version') != 2 or manifest.get('result') != 'passed'
+            or manifest.get('branch') != 'main'
+            or not re.fullmatch(r'https://github.com/winnowwallet/winnow-lean/actions/runs/\d+(/attempts/\d+)?', manifest.get('run_url', ''))):
+        raise ValueError('launch images require verified official main journey media')
+    shots = {shot['name']: shot for shot in manifest['screenshots']}
+    sources = {}
+    for key, wanted in json.loads((root / 'site/native-screen-map.json').read_text()).items():
+        light = shots.get(wanted['name'])
+        dark = shots.get(wanted['name'] + '-dark', light)
+        for shot in (light, dark):
+            if (shot is None or shot.get('test') != wanted['test']
+                    or (shot['width'], shot['height']) != (1206, 2622)):
+                raise ValueError(f"homepage screen {key}: the run has no usable {wanted['name']} from "
+                                 f"{wanted['test']}; update site/native-screen-map.json")
+        sources[key] = {'title': wanted['title'], 'nativeCapture': {
+            style: f"screenshots/{shot['name']}.png?v={shot['sha256'][:16]}"
+            for style, shot in (('dark', dark), ('light', light))}}
     script = (root / 'site/src/native-screens.js').read_text()
     return script.replace('/*NATIVE-SOURCE-DATA*/', json.dumps(sources).replace('<', '\\u003c')).replace(
-        '/*NATIVE-SOURCE-REVISION*/', json.dumps(revision))
+        '/*NATIVE-SOURCE-REVISION*/', json.dumps('ci-' + manifest['source_sha']))
 
 
-def launch_evidence(root, manifest=None):
+def launch_evidence(root, run):
     """Present the recorded run without changing its facts or verification path."""
     checked = runpy.run_path(str(root / 'scripts/build-site'))['checked_section']
-    run = manifest or json.loads((root / 'docs/assets/journey-provenance.json').read_text())
     evidence = checked(run).replace(
         'The screens above come from the newest run that passed.',
         'This record identifies the tested source, device and individual journeys.')
-    if manifest is None:
-        evidence = evidence.replace('CHECKED ON EVERY COMMIT', 'RECORDED APP TESTS')
-        evidence = evidence.replace('Every change runs the app.', 'Tests you can inspect.')
-        evidence = evidence.replace('Each change to Winnow builds the app from its Lean source, runs it in a simulator against a private Bitcoin node, and records what happened.',
-            'This archived run built Winnow from its Lean source and recorded its journeys on a private Bitcoin node. See the date below and follow the CI run for its full results.')
     heading = re.search(r'<div class="section-heading">.*?</div>', evidence, re.S).group()
     evidence = evidence.replace(heading, '', 1).replace(
         '<div class="checked-copy">', '<div class="checked-copy">' + heading, 1)
@@ -131,28 +110,29 @@ def launch_recording(media):
 
 
 def render(root, manifest=None, media=None):
-    if media is None:
-        builder = runpy.run_path(str(root / 'scripts/build-site'))
-        media = builder['ci_media'](manifest, {}) if manifest else builder['reference_media']()
+    """Every launch page; without journey media, every one but the homepage."""
+    if manifest and media is None:
+        media = runpy.run_path(str(root / 'scripts/build-site'))['ci_media'](manifest, {})
     src = root / 'site/src'
     pages = {}
-    screens = native_screens(root, manifest)
-    evidence = launch_evidence(root, manifest)
+    if manifest:
+        screens, evidence = native_screens(root, manifest), launch_evidence(root, manifest)
     blog = runpy.run_path(str(root / 'scripts/blog-content.py'))
     posts = blog['published_posts'](root)
-    paths = ([src / (name + '.html') for name in PUBLIC]
+    paths = ([src / (name + '.html') for name in PUBLIC if manifest or name != 'index']
              + [src / 'blog/index.html']
              + sorted((src / 'research').rglob('*.html')))
     inputs = [(path.relative_to(src), path.read_text(), None) for path in paths]
     inputs.extend((Path(post['name']), post['template'], post) for post in posts)
     for relative, text, post in inputs:
-        text = text.replace('<!--CHECKED-SECTION-->', evidence)
         text = text.replace('<!--BLOG-POSTS-->', blog['listing'](posts))
-        text = text.replace('<!--RECORDING-DIALOG-->', launch_recording(media))
-        text = text.replace('<!--RECORDING-URL-->', 'recording.html')
+        if relative == Path('index.html'):
+            text = text.replace('<!--CHECKED-SECTION-->', evidence)
+            text = text.replace('<!--RECORDING-DIALOG-->', launch_recording(media))
+            text = text.replace('<!--RECORDING-URL-->', 'recording.html')
         text = site_icons(text)
         for name, source in INCLUDES.items():
-            included = screens if name == 'native-screens' else (src / source).read_text()
+            included = screens if manifest and name == 'native-screens' else (src / source).read_text()
             text = text.replace('<!--INCLUDE:' + name + '-->', included)
             text = text.replace('/*INCLUDE:' + name + '*/', included)
         mobile_style = '<style data-blog-shell>' if post else '<style>'

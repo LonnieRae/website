@@ -3,17 +3,14 @@
 The website, public documentation, and blog for https://winnowwallet.com.
 The wallet app lives in [winnowwallet/winnow-lean](https://github.com/winnowwallet/winnow-lean),
 its Lean 4 rewrite. The earlier Swift app is in
-[winnowwallet/winnow](https://github.com/winnowwallet/winnow); its recordings and
-screenshots are committed here as reference media, shown only when a build cannot
-fetch the Lean app's CI media (see below).
+[winnowwallet/winnow](https://github.com/winnowwallet/winnow).
 
 ## Work on the site
 
-Python 3.11+ and Git LFS are required. No Xcode or wallet build is needed.
+Python 3.11+ is required. No Xcode or wallet build is needed.
 
 ```sh
-git lfs install --local
-git lfs pull
+GITHUB_TOKEN=$(gh auth token) scripts/fetch-journey-media
 scripts/build-site
 scripts/check-site --allow-missing-private-fonts
 python3 -m unittest discover -s scripts/tests
@@ -37,26 +34,21 @@ Winnow posts forward to these routes.
 
 ## Evidence and offline guides
 
-`upstream/source.json` pins the wallet revision supplying `upstream/UITests/`.
-The site checks screenshots against that read-only snapshot without running app
-tests or claiming new test results. Recordings retain their original provenance.
 Website source was extracted from wallet commit 7751cfd30f5e1b108fcfe322db38b76948a0bb1d.
 
-CI builds take the wallet's newest UI-journey media instead, when they can.
-`scripts/fetch-journey-media` downloads the `journey-media` artifact of the
-newest successful `ci.yml` run on the wallet's main, checks every file against
-its `journey-provenance.json` (version 2: run, commit, device, each test's
-result), and writes the screenshots, `videos/wallet-journey.mp4` and the
-manifest over the committed media in the CI workspace only; never commit them.
-`scripts/build-site` then builds `journeys.html` (including its hero and gallery)
-and the recording page from the manifest, captioned by the `screenshots` entries
-in `docs/journeys.json`. The launch homepage selects eight captures using
-`site/native-screen-map.json` and the same validated manifest. Missing captures
-retain the bundled native regtest captures under `docs/assets/native`; their
-source and file hashes are recorded in `site/native-screen-provenance.json`. Each slot requires
-both `-light` and `-dark` captures from its expected test in the same run; an
-incomplete pair retains both local variants. Images are never recolored. When
-the fetch fails it says why and the committed reference media are published.
+Every app screenshot and the recording come from the wallet's CI; none are committed.
+`scripts/fetch-journey-media` downloads the `journey-media` artifact of the newest
+successful `ci.yml` run on the wallet's main, checks every file against its
+`journey-provenance.json`, and writes the files under `docs/`. `scripts/build-site`
+then builds the homepage, `journeys.html` and `recording.html` from them. Those three
+pages are not committed either.
+
+`site/native-screen-map.json` names the homepage's eight screens, and `MODE_SHOTS` in
+`scripts/build-site` the gallery's three. If the app renames one, the build fails until
+the name is updated here. If the fetch or the build fails, nothing is deployed and the
+published site stays as it is. GitHub keeps an artifact for 90 days, so a deploy needs a
+successful wallet run on main from the last 90 days.
+
 The wallet repository is public and sends nothing here: the site workflow runs
 every six hours (and on push), lists the wallet's runs without a token, and
 downloads the artifact with its own `GITHUB_TOKEN`, since GitHub serves artifact

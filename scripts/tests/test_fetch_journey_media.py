@@ -81,9 +81,9 @@ class FetchTests(unittest.TestCase):
         (self.docs / "videos").mkdir()
         (self.docs / fetch.VIDEO).write_bytes(b"committed recording")
 
-    def args(self, run_id=None, strict=False):
+    def args(self, run_id=None):
         return fetch.argparse.Namespace(repo=REPO, branch="main", workflow="ci.yml", run_id=run_id,
-                                        out=self.docs, strict=strict)
+                                        out=self.docs)
 
     def test_newest_successful_run_with_the_artifact_is_placed(self):
         client = FakeClient({9: run(9), 8: run(8, conclusion="failure"), 7: run(7)},
@@ -191,14 +191,12 @@ class FetchTests(unittest.TestCase):
         self.assertEqual(sorted(files), [fetch.MANIFEST, "screenshots/01-onboarding.png",
                                          "screenshots/04-home-funded.png", fetch.VIDEO])
 
-    def test_failure_keeps_the_committed_media_and_exits_0_unless_strict(self):
+    def test_failure_exits_1_and_places_nothing(self):
         failing = mock.Mock(side_effect=fetch.urllib.error.URLError("offline"))
         with mock.patch.object(fetch, "fetch", failing), \
                 mock.patch.object(fetch.sys, "stderr", io.StringIO()) as stderr:
-            self.assertEqual(fetch.main(["--out", str(self.docs)]), 0)
-            self.assertIn("keeping the committed media", stderr.getvalue())
-            self.assertEqual(fetch.main(["--out", str(self.docs), "--strict"]), 1)
-        self.assertEqual((self.docs / fetch.VIDEO).read_bytes(), b"committed recording")
+            self.assertEqual(fetch.main(["--out", str(self.docs)]), 1)
+            self.assertIn("no journey media", stderr.getvalue())
         self.assertFalse((self.docs / fetch.MANIFEST).exists())
 
     def test_an_empty_run_id_means_none(self):

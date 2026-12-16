@@ -99,7 +99,7 @@ body:not(.subpage) .global-header{position:absolute;inset:0 0 auto}
 <h3 id="maintain">Make the core easier to use and maintain</h3>
 <p>Remove redundant code and tests, shorten the guides, and make recovery limits explicit. Keep focused checks for cryptography, hostile inputs, and recovery failures.</p>
 <p>Since 0.9.16 the part of the wallet that transaction review needs is a library of its own, <code>WinnowCore</code>: review, descriptors, PSBTs and the header chain, without seed phrases, Unicode tables or coin selection. CI holds its imports to an allowed list, so it does not grow back.</p>
-<p>The recording and screenshots on this site come from the Lean app's CI: each build of the site fetches the newest successful run's journey media from winnow-lean's main, and falls back to reference media from the Swift app only when that fetch fails. Those journeys complement lower-level tests; they do not establish every failure case. <a href="/recording">Inspect the recording and its source →</a></p>
+<p>The recording and screenshots on this site come from the Lean app's CI: each build of the site fetches the newest successful run's journey media from winnow-lean's main. If that fetch fails, the site is not updated. Those journeys complement lower-level tests; they do not establish every failure case. <a href="/recording">Inspect the recording and its source →</a></p>
 </section>
 
 <section id="next">
